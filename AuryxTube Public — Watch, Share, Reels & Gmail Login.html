@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuryxTube Public — Watch, Share, Reels &amp; Gmail Login</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; background: #0b0b0e; color: #f1f1f1; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-[#0b0b0e]/95 backdrop-blur border-b border-zinc-800 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-3">
+    <button id="homeLogoBtn" type="button" class="flex items-center gap-1.5 cursor-pointer shrink-0">
+      <span class="w-8 h-6 rounded-lg bg-red-600 flex items-center justify-center">
+        <i data-lucide="play" class="w-3.5 h-3.5 text-white fill-white"></i>
+      </span>
+      <span class="text-base sm:text-lg font-extrabold text-white">Auryx<span class="text-red-500">Tube</span></span>
+      <span id="modeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">DEMO</span>
+    </button>
+
+    <div class="flex-1 max-w-lg flex">
+      <input id="searchInput" type="text" placeholder="Search public videos..." class="w-full rounded-full bg-zinc-900 border border-zinc-700 px-4 py-1.5 text-xs sm:text-sm text-white focus:border-red-500 focus:outline-none" />
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="uploadBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-600 hover:bg-red-500 text-white text-xs sm:text-sm font-semibold cursor-pointer">
+        <i data-lucide="upload" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Upload</span>
+      </button>
+      <button id="authBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-black hover:bg-zinc-200 text-xs sm:text-sm font-semibold cursor-pointer">
+        <span>Sign in with Gmail</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 flex flex-col gap-5">
+    <!-- Setup Banner (visible only when Supabase keys are not yet configured) -->
+    <div id="setupBanner" class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 text-xs sm:text-sm text-amber-200 flex items-center justify-between gap-3 flex-wrap">
+      <span><strong>Demo Mode:</strong> Public Gmail Login &amp; Cloud Video Upload chalu karne ke liye <code>index.html</code> mein apni <strong>Supabase URL &amp; Key</strong> daalein (guide <code>README.md</code> mein hai).</span>
+    </div>
+
+    <!-- Category Bar -->
+    <div id="categoryBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar"></div>
+
+    <!-- Feed Grid -->
+    <section id="feedSection" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></section>
+
+    <!-- Watch Section -->
+    <section id="watchSection" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-8 flex flex-col gap-3">
+        <button id="backBtn" type="button" class="self-start px-3 py-1.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-xs text-white cursor-pointer">← Back to Feed</button>
+        <div class="aspect-video bg-black rounded-2xl overflow-hidden border border-zinc-800">
+          <video id="watchVideo" controls playsinline class="w-full h-full object-contain bg-black"></video>
+        </div>
+        <h1 id="watchTitle" class="text-lg sm:text-xl font-bold text-white"></h1>
+        <div class="flex items-center justify-between gap-3 flex-wrap border-b border-zinc-800 pb-3">
+          <div class="flex items-center gap-2.5">
+            <div id="watchAvatar" class="w-9 h-9 rounded-full bg-red-600 flex items-center justify-center font-bold text-white text-sm"></div>
+            <div>
+              <div id="watchAuthor" class="text-sm font-semibold text-white"></div>
+              <div id="watchCategory" class="text-xs text-zinc-400"></div>
+            </div>
+          </div>
+          <button id="watchLikeBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-sm text-white cursor-pointer">
+            <i data-lucide="thumbs-up" class="w-4 h-4"></i>
+            <span id="watchLikeCount">0</span>
+          </button>
+        </div>
+        <p id="watchDesc" class="text-xs sm:text-sm text-zinc-300 bg-zinc-900 p-3 rounded-xl"></p>
+
+        <!-- Comments -->
+        <div class="flex flex-col gap-2.5 pt-2">
+          <h2 class="text-sm font-bold text-white">Public Comments</h2>
+          <form id="commentForm" class="flex gap-2">
+            <input id="commentInput" type="text" placeholder="Write a public comment..." class="flex-1 rounded-full bg-zinc-900 border border-zinc-700 px-4 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-red-500" />
+            <button type="submit" class="px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold cursor-pointer">Post</button>
+          </form>
+          <div id="commentsList" class="flex flex-col gap-2.5 pt-1"></div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col gap-2.5">
+        <h3 class="text-sm font-bold text-zinc-200">More Public Videos</h3>
+        <div id="upNextList" class="flex flex-col gap-2.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Upload Modal -->
+  <div id="uploadModal" class="fixed inset-0 z-50 hidden bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">Upload Public Video</h2>
+        <button id="closeUploadBtn" type="button" class="text-zinc-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <form id="uploadForm" class="flex flex-col gap-3">
+        <input id="fileInput" type="file" accept="video/*" required class="text-xs text-zinc-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-red-600 file:text-white file:font-semibold" />
+        <input id="titleInput" type="text" required placeholder="Video Title" class="rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-white" />
+        <textarea id="descInput" rows="2" placeholder="Description..." class="rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-white"></textarea>
+        <select id="catInput" class="rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-white">
+          <option value="Stories">Stories</option>
+          <option value="Shorts">Shorts</option>
+          <option value="AI & Tech">AI &amp; Tech</option>
+          <option value="Gaming">Gaming</option>
+          <option value="Music">Music</option>
+        </select>
+        <button id="publishSubmitBtn" type="submit" class="py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm cursor-pointer">Publish Publicly</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-zinc-800 border border-zinc-700 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-2xl"></div>
+
+  <script>
+    // =========================================================
+    // PASTE YOUR SUPABASE PROJECT CREDENTIALS HERE:
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    // =========================================================
+
+    const isConfigured = !SUPABASE_URL.startsWith("YOUR_") && !SUPABASE_ANON_KEY.startsWith("YOUR_");
+    const sb = isConfigured && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    const CATEGORIES = ["All", "Stories", "Shorts", "AI & Tech", "Gaming", "Music"];
+    let currentUser = null;
+    let activeCategory = "All";
+    let activeVideo = null;
+    let videos = [
+      {
+        id: "demo-1",
+        author_name: "Auryx AI Stories",
+        title: "Sheru Bhai Ki Diwali Boli (Demo)",
+        description: "Connect Supabase to let every Gmail user upload real public MP4 videos!",
+        category: "Stories",
+        video_url: "",
+        likes_count: 1420,
+        comments: [{ author_name: "Rahul", body: "Waiting for public launch! 🔥" }]
+      },
+      {
+        id: "demo-2",
+        author_name: "CodeWithAuryx",
+        title: "Gmail Login + Public Video Platform Setup",
+        description: "Run supabase_setup.sql and paste your Supabase keys above.",
+        category: "AI & Tech",
+        video_url: "",
+        likes_count: 680,
+        comments: []
+      }
+    ];
+
+    const modeBadge = document.getElementById("modeBadge");
+    const setupBanner = document.getElementById("setupBanner");
+    const authBtn = document.getElementById("authBtn");
+    const categoryBar = document.getElementById("categoryBar");
+    const feedSection = document.getElementById("feedSection");
+    const watchSection = document.getElementById("watchSection");
+    const searchInput = document.getElementById("searchInput");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      clearTimeout(toastEl._t);
+      toastEl._t = setTimeout(() => toastEl.classList.add("hidden"), 3000);
+    }
+
+    async function initAuth() {
+      if (!sb) return;
+      modeBadge.textContent = "LIVE CLOUD";
+      modeBadge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+      setupBanner.classList.add("hidden");
+
+      const { data } = await sb.auth.getSession();
+      currentUser = data?.session?.user || null;
+      updateAuthUI();
+
+      sb.auth.onAuthStateChange((_ev, session) => {
+        currentUser = session?.user || null;
+        updateAuthUI();
+      });
+      await loadPublicVideos();
+    }
+
+    function updateAuthUI() {
+      if (currentUser) {
+        const name = currentUser.user_metadata?.full_name || currentUser.email || "Account";
+        authBtn.textContent = `${name.split(" ")[0]} (Sign out)`;
+      } else {
+        authBtn.textContent = "Sign in with Gmail";
+      }
+    }
+
+    authBtn.addEventListener("click", async () => {
+      if (!sb) {
+        showToast("Pehle index.html mein Supabase URL & Key daalein (README.md dekhein).");
+        return;
+      }
+      if (currentUser) {
+        await sb.auth.signOut();
+        showToast("Signed out.");
+      } else {
+        await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.href } });
+      }
+    });
+
+    async function loadPublicVideos() {
+      if (!sb) return;
+      const { data, error } = await sb.from("videos").select("*").order("created_at", { ascending: false });
+      if (!error && data) {
+        videos = data.map(v => ({ ...v, comments: [] }));
+        renderFeed();
+      }
+    }
+
+    function renderCategories() {
+      categoryBar.innerHTML = "";
+      CATEGORIES.forEach(c => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = c;
+        btn.className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+          activeCategory === c ? "bg-white text-black" : "bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+        }`;
+        btn.addEventListener("click", () => { activeCategory = c; renderCategories(); renderFeed(); });
+        categoryBar.appendChild(btn);
+      });
+    }
+
+    function renderFeed() {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = videos.filter(v => {
+        if (activeCategory !== "All" && v.category !== activeCategory) return false;
+        if (q && !v.title.toLowerCase().includes(q) && !v.author_name.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      feedSection.innerHTML = "";
+      filtered.forEach(v => {
+        const card = document.createElement("div");
+        card.className = "bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden cursor-pointer hover:border-red-500/60 transition flex flex-col";
+        card.innerHTML = `
+          <div class="aspect-video bg-gradient-to-br from-zinc-800 to-zinc-950 flex items-center justify-center relative">
+            ${v.video_url ? `<video src="${v.video_url}" muted class="w-full h-full object-cover"></video>` : `<span class="text-4xl">🎬</span>`}
+            <span class="absolute bottom-2 right-2 text-[10px] font-bold bg-black/80 px-2 py-0.5 rounded text-white">${v.category}</span>
+          </div>
+          <div class="p-3">
+            <h3 class="text-sm font-semibold text-white line-clamp-2">${v.title}</h3>
+            <p class="text-xs text-zinc-400 mt-1">${v.author_name} • 👍 ${v.likes_count || 0}</p>
+          </div>
+        `;
+        card.addEventListener("click", () => openWatch(v));
+        feedSection.appendChild(card);
+      });
+    }
+
+    async function openWatch(v) {
+      activeVideo = v;
+      feedSection.classList.add("hidden");
+      watchSection.classList.remove("hidden");
+      document.getElementById("watchTitle").textContent = v.title;
+      document.getElementById("watchAuthor").textContent = v.author_name;
+      document.getElementById("watchAvatar").textContent = (v.author_name || "A").charAt(0).toUpperCase();
+      document.getElementById("watchCategory").textContent = v.category;
+      document.getElementById("watchDesc").textContent = v.description || "";
+      document.getElementById("watchLikeCount").textContent = v.likes_count || 0;
+      const vidEl = document.getElementById("watchVideo");
+      if (v.video_url) { vidEl.src = v.video_url; vidEl.play().catch(() => {}); }
+      else { vidEl.removeAttribute("src"); }
+
+      if (sb) {
+        const { data } = await sb.from("comments").select("*").eq("video_id", v.id).order("created_at", { ascending: false });
+        v.comments = data || [];
+      }
+      renderComments();
+      renderUpNext();
+    }
+
+    function renderComments() {
+      const list = document.getElementById("commentsList");
+      list.innerHTML = "";
+      (activeVideo?.comments || []).forEach(c => {
+        const div = document.createElement("div");
+        div.className = "bg-zinc-900 border border-zinc-800 rounded-xl p-2.5 text-xs";
+        div.innerHTML = `<span class="font-bold text-amber-400">${c.author_name}:</span> <span class="text-zinc-200">${c.body}</span>`;
+        list.appendChild(div);
+      });
+    }
+
+    function renderUpNext() {
+      const list = document.getElementById("upNextList");
+      list.innerHTML = "";
+      videos.filter(x => x.id !== activeVideo?.id).forEach(v => {
+        const div = document.createElement("div");
+        div.className = "p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 cursor-pointer";
+        div.innerHTML = `<div class="text-xs font-semibold text-white line-clamp-2">${v.title}</div><div class="text-[11px] text-zinc-400 mt-1">${v.author_name}</div>`;
+        div.addEventListener("click", () => openWatch(v));
+        list.appendChild(div);
+      });
+    }
+
+    document.getElementById("backBtn").addEventListener("click", () => {
+      document.getElementById("watchVideo").pause();
+      watchSection.classList.add("hidden");
+      feedSection.classList.remove("hidden");
+    });
+
+    document.getElementById("homeLogoBtn").addEventListener("click", () => {
+      document.getElementById("watchVideo").pause();
+      watchSection.classList.add("hidden");
+      feedSection.classList.remove("hidden");
+    });
+
+    document.getElementById("watchLikeBtn").addEventListener("click", async () => {
+      if (!activeVideo) return;
+      activeVideo.likes_count = (activeVideo.likes_count || 0) + 1;
+      document.getElementById("watchLikeCount").textContent = activeVideo.likes_count;
+      if (sb) await sb.from("videos").update({ likes_count: activeVideo.likes_count }).eq("id", activeVideo.id);
+    });
+
+    document.getElementById("commentForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const input = document.getElementById("commentInput");
+      const body = input.value.trim();
+      if (!body || !activeVideo) return;
+      if (sb && !currentUser) {
+        showToast("Comment karne ke liye pehle Gmail se Sign in karein.");
+        return;
+      }
+      const author = currentUser?.user_metadata?.full_name || currentUser?.email || "You";
+      if (sb) {
+        await sb.from("comments").insert({ video_id: activeVideo.id, user_id: currentUser.id, author_name: author, body });
+      }
+      activeVideo.comments.unshift({ author_name: author, body });
+      input.value = "";
+      renderComments();
+    });
+
+    const uploadModal = document.getElementById("uploadModal");
+    document.getElementById("uploadBtn").addEventListener("click", () => {
+      if (sb && !currentUser) {
+        showToast("Public video upload karne ke liye pehle Sign in with Gmail karein.");
+        return;
+      }
+      uploadModal.classList.remove("hidden");
+    });
+    document.getElementById("closeUploadBtn").addEventListener("click", () => uploadModal.classList.add("hidden"));
+
+    document.getElementById("uploadForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const file = document.getElementById("fileInput").files[0];
+      const title = document.getElementById("titleInput").value.trim();
+      const description = document.getElementById("descInput").value.trim();
+      const category = document.getElementById("catInput").value;
+      if (!file || !title) return;
+
+      const btn = document.getElementById("publishSubmitBtn");
+      btn.disabled = true;
+      btn.textContent = "Uploading...";
+
+      try {
+        let publicUrl = URL.createObjectURL(file);
+        let authorName = "You (Demo)";
+
+        if (sb && currentUser) {
+          const ext = file.name.split(".").pop() || "mp4";
+          const path = `${currentUser.id}/${Date.now()}.${ext}`;
+          const { error: upErr } = await sb.storage.from("videos").upload(path, file);
+          if (upErr) throw upErr;
+          const { data: urlData } = sb.storage.from("videos").getPublicUrl(path);
+          publicUrl = urlData.publicUrl;
+          authorName = currentUser.user_metadata?.full_name || currentUser.email;
+
+          const { error: dbErr } = await sb.from("videos").insert({
+            user_id: currentUser.id,
+            author_name: authorName,
+            title,
+            description,
+            category,
+            video_url: publicUrl
+          });
+          if (dbErr) throw dbErr;
+          await loadPublicVideos();
+        } else {
+          videos.unshift({ id: "loc_" + Date.now(), author_name: authorName, title, description, category, video_url: publicUrl, likes_count: 1, comments: [] });
+          renderFeed();
+        }
+
+        uploadModal.classList.add("hidden");
+        document.getElementById("uploadForm").reset();
+        showToast("Video published!");
+      } catch (err) {
+        showToast("Upload failed: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Publish Publicly";
+      }
+    });
+
+    searchInput.addEventListener("input", renderFeed);
+
+    window.addEventListener("load", () => {
+      if (window.lucide) window.lucide.createIcons();
+      renderCategories();
+      renderFeed();
+      initAuth();
+    });
+  </script>
+</body>
+</html>
